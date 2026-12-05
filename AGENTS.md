@@ -2,7 +2,7 @@
 
 ## Project context
 
-This is a user-owned TanStack Start app (React 19, JavaScript, no TypeScript) deployed to Cloudflare Workers. Supabase provides authentication and PostgreSQL data storage. Resend is configured as Supabase's SMTP provider. Keep changes focused, preserve existing behavior, and use the patterns below.
+This is a user-owned TanStack Start app (React 19, JavaScript, no TypeScript) deployed to Cloudflare Workers. Supabase provides authentication and PostgreSQL data storage. Signup uses Supabase's built-in confirmation email for testing; custom SMTP requires a verified sender domain. Keep changes focused, preserve existing behavior, and use the patterns below.
 
 Read `README.md` for local setup, Supabase configuration, and deployment.
 
