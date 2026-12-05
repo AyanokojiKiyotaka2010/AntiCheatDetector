@@ -21,8 +21,42 @@ export function getGame(id) {
   return unwrap(getSupabaseClient().from("games").select("*").eq("id", id).single());
 }
 
-export function createGame(record) {
-  return unwrap(getSupabaseClient().from("games").insert(record).select().single());
+export function getGameDetail(gameId) {
+  return unwrap(
+    getSupabaseClient()
+      .from("game_details")
+      .select("*")
+      .eq("game_id", gameId)
+      .maybeSingle(),
+  );
+}
+
+export async function createGame(record, moves = []) {
+  const client = getSupabaseClient();
+  const game = await unwrap(client.from("games").insert(record).select().single());
+
+  try {
+    await unwrap(
+      client.from("game_details").insert({
+        game_id: game.id,
+        subject: game.subject,
+        game_date: game.game_date,
+        dataset: game.dataset,
+        engine_depth: game.engine_depth,
+        moves,
+      }),
+    );
+  } catch (detailError) {
+    const { error: cleanupError } = await client.from("games").delete().eq("id", game.id);
+    if (cleanupError) {
+      throw new Error(
+        `Game move details could not be saved (${detailError.message}); the incomplete game could not be removed (${cleanupError.message}).`,
+      );
+    }
+    throw detailError;
+  }
+
+  return game;
 }
 
 export function listSyncTargets() {

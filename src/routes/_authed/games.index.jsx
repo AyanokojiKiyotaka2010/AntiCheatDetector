@@ -1,8 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
 import PgnIntake from "@/components/games/pgnInTake";
+import LibraryMaintenance from "@/components/games/LibraryMaintenance";
 import EmptyState from "@/components/common/EmptyState";
 import { useGames } from "@/hooks/useGames";
+import { purgeGame } from "@/lib/games/library";
 import { fmtDate, fmtNum, fmtPct } from "@/lib/analysis/format";
 
 export const Route = createFileRoute("/_authed/games/")({
@@ -12,8 +16,26 @@ export const Route = createFileRoute("/_authed/games/")({
 
 function GamesPage() {
   const { data: games = [], isLoading } = useGames();
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("all");
+  const [removing, setRemoving] = useState(null);
+  const [removeError, setRemoveError] = useState("");
+
+  async function removeGame(event, id) {
+    event.preventDefault();
+    event.stopPropagation();
+    setRemoving(id);
+    setRemoveError("");
+    try {
+      await purgeGame(id);
+      await queryClient.invalidateQueries({ queryKey: ["games"] });
+    } catch (err) {
+      setRemoveError(err?.message || "Could not delete the game.");
+    } finally {
+      setRemoving(null);
+    }
+  }
 
   const subjects = useMemo(
     () => [...new Set(games.map((g) => g.subject).filter(Boolean))].sort(),
@@ -86,45 +108,68 @@ function GamesPage() {
           />
         ) : (
           <div className="border border-signal-line bg-signal-surface">
-            <div className="hidden grid-cols-[minmax(0,1fr)_130px_88px_76px_76px_64px] gap-2 border-b border-signal-line bg-signal-elevated px-3 py-2 font-mono text-[0.58rem] uppercase tracking-[0.12em] text-signal-label md:grid">
+            <div className="hidden grid-cols-[minmax(0,1fr)_130px_88px_76px_76px_64px_32px] gap-2 border-b border-signal-line bg-signal-elevated px-3 py-2 font-mono text-[0.58rem] uppercase tracking-[0.12em] text-signal-label md:grid">
               <span>Game</span>
               <span>Subject</span>
               <span>Date</span>
               <span className="text-right">acpl</span>
               <span className="text-right">top-1</span>
               <span className="text-right">moves</span>
+              <span aria-hidden="true" />
             </div>
             {filtered.map((game) => (
-              <Link
+              <div
                 key={game.id}
-                to="/games/$gameId"
-                params={{ gameId: game.id }}
-                className="grid grid-cols-1 gap-1 border-b border-signal-line/60 px-3 py-3 transition-colors last:border-b-0 hover:bg-signal-elevated/40 md:grid-cols-[minmax(0,1fr)_130px_88px_76px_76px_64px] md:items-center md:gap-2"
+                className="grid grid-cols-[minmax(0,1fr)_32px] items-center border-b border-signal-line/60 transition-colors last:border-b-0 hover:bg-signal-elevated/40"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-[0.8rem] text-signal-ink">
-                    {game.white} <span className="text-signal-label">vs</span> {game.black}
+                <Link
+                  to="/games/$gameId"
+                  params={{ gameId: game.id }}
+                  className="grid grid-cols-1 gap-1 px-3 py-3 md:grid-cols-[minmax(0,1fr)_130px_88px_76px_76px_64px] md:items-center md:gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[0.8rem] text-signal-ink">
+                      {game.white} <span className="text-signal-label">vs</span> {game.black}
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-[0.6rem] text-signal-label">
+                      {game.result} · {game.event || "—"} · {game.time_control || "—"}
+                      {game.dataset === "sample" ? " · sample" : ""}
+                      {game.source && game.source !== "manual" ? ` · ${game.source}` : ""}
+                    </p>
+                  </div>
+                  <p className="truncate font-mono text-[0.65rem] text-signal-engine">{game.subject}</p>
+                  <p className="font-mono text-[0.65rem] text-signal-label">
+                    {fmtDate(game.game_date)}
                   </p>
-                  <p className="mt-0.5 truncate font-mono text-[0.6rem] text-signal-label">
-                    {game.result} · {game.event || "—"} · {game.time_control || "—"}
-                    {game.dataset === "sample" ? " · sample" : ""}
+                  <p className="font-mono text-[0.7rem] text-signal-ink md:text-right">
+                    {fmtNum(game.analysis?.acpl, 1)}
                   </p>
-                </div>
-                <p className="truncate font-mono text-[0.65rem] text-signal-engine">{game.subject}</p>
-                <p className="font-mono text-[0.65rem] text-signal-label">{fmtDate(game.game_date)}</p>
-                <p className="font-mono text-[0.7rem] text-signal-ink md:text-right">
-                  {fmtNum(game.analysis?.acpl, 1)}
-                </p>
-                <p className="font-mono text-[0.7rem] text-signal-label md:text-right">
-                  {fmtPct(game.analysis?.top1)}
-                </p>
-                <p className="font-mono text-[0.7rem] text-signal-label md:text-right">
-                  {game.analysis?.movesAnalyzed ?? "—"}
-                </p>
-              </Link>
+                  <p className="font-mono text-[0.7rem] text-signal-label md:text-right">
+                    {fmtPct(game.analysis?.top1)}
+                  </p>
+                  <p className="font-mono text-[0.7rem] text-signal-label md:text-right">
+                    {game.analysis?.movesAnalyzed ?? "—"}
+                  </p>
+                </Link>
+                <button
+                  type="button"
+                  onClick={(event) => removeGame(event, game.id)}
+                  disabled={removing === game.id}
+                  aria-label={`Delete ${game.white} versus ${game.black}`}
+                  className="mr-2 flex h-7 w-7 items-center justify-center border border-transparent text-signal-label transition-colors hover:border-signal-flag/50 hover:text-signal-flag disabled:opacity-40"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             ))}
           </div>
         )}
+        {removeError ? (
+          <p role="alert" className="border border-signal-flag/40 bg-signal-flag/10 px-3 py-2 font-mono text-[0.65rem] text-signal-flag">
+            {removeError}
+          </p>
+        ) : null}
+        {games.length > 0 ? <LibraryMaintenance games={games} subjects={subjects} /> : null}
       </div>
     </div>
   );

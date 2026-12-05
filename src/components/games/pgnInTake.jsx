@@ -6,6 +6,7 @@ import { parsePgn } from "@/lib/chess/pgn";
 import { accountNames, entriesForSubject } from "@/lib/chess/entries";
 import { analyzeGame } from "@/lib/analysis/analyze";
 import { samplePgns } from "@/lib/analysis/samples";
+import { provenanceFor, sourceUrl } from "@/lib/chess/provenance";
 import { importPlatformGames } from "@/lib/server-fns";
 import PlatformImport from "@/components/games/PlateformImport";
 import SavedAccounts from "@/components/games/SavedAccounts";
@@ -39,7 +40,7 @@ export default function PgnIntake({ existingPgns }) {
   const [syncing, setSyncing] = useState(null);
   const queryClient = useQueryClient();
 
-  async function storeGame(entry, dataset) {
+  async function storeGame(entry, dataset, sourceOverride) {
     const { headers, analysis, plyCount } = await analyzeGame({
       pgnText: entry.raw,
       subjectColor: entry.subjectColor,
@@ -47,6 +48,10 @@ export default function PgnIntake({ existingPgns }) {
       onProgress: (ply, plies) => setProgress((prev) => (prev ? { ...prev, ply, plies } : prev)),
     });
 
+    const { moves, ...summary } = analysis;
+    const url = sourceUrl(headers);
+    const provenance = provenanceFor(url);
+    const timestamp = new Date().toISOString();
     const record = {
       title: `${headers.white} - ${headers.black}`,
       subject: entry.subjectName,
@@ -61,25 +66,30 @@ export default function PgnIntake({ existingPgns }) {
       ply_count: plyCount,
       has_clocks: (analysis.clocks?.coverage || 0) >= 0.5,
       dataset,
+      source: sourceOverride || provenance.source,
       pgn: entry.raw,
       engine_depth: depth,
-      analysis,
-      analyzed_at: new Date().toISOString(),
+      analysis: summary,
+      analysis_version: analysis.version ?? null,
+      imported_at: timestamp,
+      analyzed_at: timestamp,
     };
     if (typeof headers.whiteRating === "number") record.white_rating = headers.whiteRating;
     if (typeof headers.blackRating === "number") record.black_rating = headers.blackRating;
+    if (url) record.source_url = url;
+    if (provenance.external_id) record.external_id = provenance.external_id;
 
-    return createGame(record);
+    return createGame(record, moves || []);
   }
 
-  async function runBatch(entries, dataset, skipped = 0) {
+  async function runBatch(entries, dataset, { source, skipped = 0 } = {}) {
     setBusy(true);
     setError("");
     setDone("");
     try {
       for (let i = 0; i < entries.length; i++) {
         setProgress({ index: i + 1, total: entries.length, ply: 0, plies: 0, label: entries[i].title });
-        await storeGame(entries[i], dataset);
+        await storeGame(entries[i], dataset, source);
       }
       setDone(
         `Analysed ${entries.length} game${entries.length === 1 ? "" : "s"}.${
@@ -133,7 +143,7 @@ export default function PgnIntake({ existingPgns }) {
       return;
     }
 
-    await runBatch(entries, "uploaded", skipped);
+    await runBatch(entries, "uploaded", { skipped });
   }
 
   async function handleSync(target) {
@@ -157,7 +167,7 @@ export default function PgnIntake({ existingPgns }) {
       const { entries } = entriesForSubject(parsePgn(result.pgnText), target.username, existingPgns);
 
       if (entries.length) {
-        const stored = await runBatch(entries, "uploaded");
+        const stored = await runBatch(entries, "uploaded", { source: target.source });
         if (!stored) return;
       } else {
         setDone(`No new games for ${target.username}.`);
@@ -182,7 +192,7 @@ export default function PgnIntake({ existingPgns }) {
       subjectColor: "white",
       title: `${sample.white} - ${sample.black}`,
     }));
-    await runBatch(entries, "sample");
+    await runBatch(entries, "sample", { source: "sample" });
   }
 
   function handleImported(result) {
