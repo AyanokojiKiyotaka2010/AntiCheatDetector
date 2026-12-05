@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import PgnIntake from "@/components/games/PgnIntake";
+import PgnIntake from "@/components/games/pgnInTake";
 import EmptyState from "@/components/common/EmptyState";
 import { useGames } from "@/hooks/useGames";
 import { fmtDate, fmtNum, fmtPct } from "@/lib/analysis/format";
