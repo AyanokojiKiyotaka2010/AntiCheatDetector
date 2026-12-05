@@ -1,0 +1,62 @@
+{
+  "name": "SyncTarget",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "enum": [
+        "chesscom",
+        "lichess"
+      ],
+      "enumColors": [
+        "green",
+        "blue"
+      ]
+    },
+    "username": {
+      "type": "string",
+      "description": "Account name on the platform"
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "all",
+        "bullet",
+        "blitz",
+        "rapid",
+        "classical"
+      ],
+      "enumColors": [
+        "gray",
+        "pink",
+        "blue",
+        "purple",
+        "yellow"
+      ],
+      "default": "all"
+    },
+    "last_synced_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_count": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "source",
+    "username"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": true,
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

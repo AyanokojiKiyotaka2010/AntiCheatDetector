@@ -1,0 +1,99 @@
+{
+  "name": "Game",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Human label, e.g. 'Carlsen - Nakamura'"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Account being profiled in this game"
+    },
+    "subject_color": {
+      "type": "string",
+      "enum": [
+        "white",
+        "black"
+      ]
+    },
+    "white": {
+      "type": "string"
+    },
+    "black": {
+      "type": "string"
+    },
+    "result": {
+      "type": "string"
+    },
+    "event": {
+      "type": "string"
+    },
+    "game_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "time_control": {
+      "type": "string"
+    },
+    "white_rating": {
+      "type": "number"
+    },
+    "black_rating": {
+      "type": "number"
+    },
+    "eco": {
+      "type": "string"
+    },
+    "ply_count": {
+      "type": "number"
+    },
+    "has_clocks": {
+      "type": "boolean"
+    },
+    "dataset": {
+      "type": "string",
+      "enum": [
+        "sample",
+        "uploaded"
+      ],
+      "enumColors": [
+        "purple",
+        "gray"
+      ],
+      "default": "uploaded"
+    },
+    "pgn": {
+      "type": "string"
+    },
+    "engine_depth": {
+      "type": "number"
+    },
+    "analysis": {
+      "type": "object",
+      "description": "Computed metrics for the subject side"
+    },
+    "analyzed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "title",
+    "pgn",
+    "subject",
+    "subject_color"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": true,
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "name": "Hypothesis",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Short identifier, e.g. H1"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "move-selection",
+        "temporal",
+        "historical",
+        "network",
+        "consistency",
+        "account"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "yellow",
+        "green",
+        "pink",
+        "gray"
+      ]
+    },
+    "statement": {
+      "type": "string"
+    },
+    "metric": {
+      "type": "string",
+      "description": "The measurable quantity that would test it"
+    },
+    "prediction": {
+      "type": "string"
+    },
+    "falsifier": {
+      "type": "string",
+      "description": "What result would count against it"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "testing",
+        "supported",
+        "inconclusive",
+        "rejected"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "draft"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "category",
+    "statement"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": true,
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
