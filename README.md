@@ -32,6 +32,10 @@ npx wrangler deploy
 - Existing accounts and records are not automatically copied. Export the old data and import it into the matching Supabase tables; users may need to reset their passwords.
 - The legacy AI-gateway adapter and MCP consent component were not connected to active routes or features and have been removed.
 
+## Game analysis
+
+Game details include a replayable board and the saved lightweight analysis. Stockfish analysis is optional, runs on demand in a browser Web Worker, and does not send PGNs to a third-party service. The included Stockfish.js 19.0.1 lite build is GPL-3.0 licensed; its license and corresponding source are linked in the app and documented in `public/stockfish/README.txt`. Engine metrics describe move quality and do not establish that a player cheated.
+
 ## Build
 
 ```bash

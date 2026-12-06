@@ -130,6 +130,8 @@ export async function analyzeGame({ pgnText, subjectColor, depth = 2, onProgress
     date: headerDate(game.headers, new Date().toISOString().slice(0, 10)),
     timeControl: headerValue(game.headers, "TimeControl"),
     eco: headerValue(game.headers, "ECO"),
+    site: headerValue(game.headers, "Site"),
+    link: headerValue(game.headers, "Link"),
     whiteRating: headerNumber(game.headers, "WhiteElo"),
     blackRating: headerNumber(game.headers, "BlackElo"),
   };
